@@ -1,5 +1,5 @@
-use crate::{ast::Program, token::Token};
+use crate::{ast::Program, token::DebugToken};
 
-pub fn parse(tokens: Vec<Token>) -> Result<Program, String> {
+pub fn parse(tokens: Vec<DebugToken>) -> Result<Program, String> {
     unreachable!()
 }
