@@ -1,0 +1,8 @@
+DIV(divident: N, divisor: N): N
+    quotient: N = 0
+    temp: N = 1
+    while temp * divisor <= divident do
+        quotient := temp
+        temp := temp + 1
+    end
+    return quotient
