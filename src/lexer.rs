@@ -7,7 +7,8 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
     let mut line = 1;
 
     while i < chars.len() {
-        match chars[i] {
+        let c = chars[i];
+        match c {
             '\n' => {
                 tokens.push(DebugToken {
                     token: Token::LineSeparator,
@@ -16,7 +17,23 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 line += 1;
                 i += 1;
             }
-            ' ' | '\t' | '\r' => i += 1,
+            ' ' | '\t' | '\r' => {
+                i += 1;
+            }
+            ':' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(DebugToken {
+                    token: Token::Assign,
+                    line,
+                });
+                i += 2;
+            }
+            '<' if chars.get(i + 1) == Some(&'=') => {
+                tokens.push(DebugToken {
+                    token: Token::LessEqual,
+                    line,
+                });
+                i += 2;
+            }
             ',' => {
                 tokens.push(DebugToken {
                     token: Token::Comma,
@@ -31,6 +48,20 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 });
                 i += 1;
             }
+            '+' => {
+                tokens.push(DebugToken {
+                    token: Token::Plus,
+                    line,
+                });
+                i += 1;
+            }
+            '-' => {
+                tokens.push(DebugToken {
+                    token: Token::Minus,
+                    line,
+                });
+                i += 1;
+            }
             '*' => {
                 tokens.push(DebugToken {
                     token: Token::Times,
@@ -38,9 +69,9 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 });
                 i += 1;
             }
-            '+' => {
+            '/' => {
                 tokens.push(DebugToken {
-                    token: Token::Plus,
+                    token: Token::Divide,
                     line,
                 });
                 i += 1;
@@ -59,6 +90,7 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 });
                 i += 1;
             }
+
             '(' => {
                 tokens.push(DebugToken {
                     token: Token::LeftParenthesis,
@@ -66,6 +98,7 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 });
                 i += 1;
             }
+
             ')' => {
                 tokens.push(DebugToken {
                     token: Token::RightParenthesis,
@@ -80,18 +113,20 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                 }
 
                 let number: String = chars[start..i].iter().collect();
-                let n = number
+
+                let value = number
                     .parse::<u32>()
                     .map_err(|_| format!("line {line}: invalid number '{number}'"))?;
 
                 tokens.push(DebugToken {
-                    token: Token::Number(n),
+                    token: Token::Number(value),
                     line,
                 });
             }
-            c if c.is_alphabetic() => {
+            c if c.is_ascii_alphabetic() || c == '_' => {
                 let start = i;
-                while i < chars.len() && chars[i].is_alphanumeric() {
+
+                while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
                     i += 1;
                 }
 
@@ -101,7 +136,9 @@ pub fn lex(source: &str) -> Result<Vec<DebugToken>, String> {
                     line,
                 });
             }
-            c => return Err(format!("line {line}: unexpected character '{c}'")),
+            c => {
+                return Err(format!("line {line}: unexpected character '{c}'"));
+            }
         }
     }
 

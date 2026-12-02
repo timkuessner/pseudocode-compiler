@@ -4,17 +4,27 @@ pub struct DebugToken {
     pub line: u32,
 }
 
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Token {
     Identifier(String),
     Number(u32),
-    LineSeparator,
+
+    Plus,
+    Minus,
+    Times,
+    Divide,
+
+    Equals,
+    Less,
+    LessEqual,
+
+    Assign,
+
+    Comma,
+    Colon,
     LeftParenthesis,
     RightParenthesis,
-    Colon,
-    Comma,
-    Equals,
-    Times,
-    Plus,
-    Less,
+
+    LineSeparator,
 }
