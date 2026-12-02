@@ -1,9 +1,10 @@
-#[derive(Debug, Clone, PartialEq)]
+use crate::error::SourceLocation;
+
+#[derive(Debug, Clone)]
 pub struct DebugToken {
     pub token: Token,
-    pub line: u32,
+    pub location: SourceLocation,
 }
-
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Token {

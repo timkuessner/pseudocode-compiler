@@ -1,7 +1,10 @@
-use crate::ast::{BinaryOperator, Expression, Function, Parameter, Program, Statement};
-use crate::token::{DebugToken, Token};
+use crate::{
+    ast::{BinaryOperator, Expression, Function, Parameter, Program, Statement},
+    error::{AppResult, CompileError, ErrorKind, SourceLocation},
+    token::{DebugToken, Token},
+};
 
-pub fn parse(tokens: Vec<DebugToken>) -> Result<Program, String> {
+pub fn parse(tokens: Vec<DebugToken>) -> AppResult<Program> {
     Parser::new(tokens).parse_program()
 }
 
@@ -18,7 +21,7 @@ impl Parser {
         }
     }
 
-    fn parse_program(&mut self) -> Result<Program, String> {
+    fn parse_program(&mut self) -> AppResult<Program> {
         let mut functions = Vec::new();
 
         self.skip_lines();
@@ -31,7 +34,7 @@ impl Parser {
         Ok(Program { functions })
     }
 
-    fn parse_function(&mut self) -> Result<Function, String> {
+    fn parse_function(&mut self) -> AppResult<Function> {
         let name = self.expect_identifier()?;
 
         self.expect(Token::LeftParenthesis)?;
@@ -74,7 +77,7 @@ impl Parser {
         })
     }
 
-    fn parse_function_body(&mut self) -> Result<Vec<Statement>, String> {
+    fn parse_function_body(&mut self) -> AppResult<Vec<Statement>> {
         let mut statements = Vec::new();
 
         self.skip_lines();
@@ -87,7 +90,7 @@ impl Parser {
         Ok(statements)
     }
 
-    fn parse_statement(&mut self) -> Result<Statement, String> {
+    fn parse_statement(&mut self) -> AppResult<Statement> {
         if self.check_identifier("while") {
             return self.parse_while();
         }
@@ -99,7 +102,7 @@ impl Parser {
         self.parse_variable_statement()
     }
 
-    fn parse_variable_statement(&mut self) -> Result<Statement, String> {
+    fn parse_variable_statement(&mut self) -> AppResult<Statement> {
         let name = self.expect_identifier()?;
 
         if self.match_token(&Token::Colon) {
@@ -125,7 +128,7 @@ impl Parser {
         Err(self.error("expected ':' or ':='"))
     }
 
-    fn parse_while(&mut self) -> Result<Statement, String> {
+    fn parse_while(&mut self) -> AppResult<Statement> {
         self.expect_identifier_value("while")?;
 
         let condition = self.parse_expression(0)?;
@@ -147,7 +150,7 @@ impl Parser {
         Ok(Statement::While { condition, body })
     }
 
-    fn parse_return(&mut self) -> Result<Statement, String> {
+    fn parse_return(&mut self) -> AppResult<Statement> {
         self.expect_identifier_value("return")?;
 
         let expression = self.parse_expression(0)?;
@@ -155,7 +158,7 @@ impl Parser {
         Ok(Statement::Return(expression))
     }
 
-    fn parse_expression(&mut self, min_precedence: u8) -> Result<Expression, String> {
+    fn parse_expression(&mut self, min_precedence: u8) -> AppResult<Expression> {
         let mut left = self.parse_primary()?;
 
         loop {
@@ -181,7 +184,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_primary(&mut self) -> Result<Expression, String> {
+    fn parse_primary(&mut self) -> AppResult<Expression> {
         if let Some(Token::Number(value)) = self.current_token() {
             let value = *value;
             self.advance();
@@ -250,7 +253,7 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, token: Token) -> Result<(), String> {
+    fn expect(&mut self, token: Token) -> AppResult<()> {
         if self.match_token(&token) {
             Ok(())
         } else {
@@ -258,7 +261,7 @@ impl Parser {
         }
     }
 
-    fn expect_identifier(&mut self) -> Result<String, String> {
+    fn expect_identifier(&mut self) -> AppResult<String> {
         if let Some(Token::Identifier(name)) = self.current_token() {
             let name = name.clone();
             self.advance();
@@ -268,7 +271,7 @@ impl Parser {
         }
     }
 
-    fn expect_identifier_value(&mut self, expected: &str) -> Result<(), String> {
+    fn expect_identifier_value(&mut self, expected: &str) -> AppResult<()> {
         if self.check_identifier(expected) {
             self.advance();
             Ok(())
@@ -284,7 +287,7 @@ impl Parser {
         )
     }
 
-    fn expect_line(&mut self) -> Result<(), String> {
+    fn expect_line(&mut self) -> AppResult<()> {
         if self.is_at_end() || self.match_token(&Token::LineSeparator) {
             self.skip_lines();
             Ok(())
@@ -307,14 +310,13 @@ impl Parser {
         )
     }
 
-    fn error(&self, message: &str) -> String {
-        let line = self
+    fn error(&self, message: &str) -> CompileError {
+        let location = self
             .tokens
             .get(self.position)
-            .map(|t| t.line)
-            .or_else(|| self.tokens.last().map(|t| t.line))
-            .unwrap_or(1);
+            .or_else(|| self.tokens.last())
+            .map(|token| token.location.clone());
 
-        format!("line {line}: {message}")
+        CompileError::new(ErrorKind::Parse, message, location)
     }
 }

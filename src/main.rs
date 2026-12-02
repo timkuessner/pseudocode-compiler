@@ -6,6 +6,7 @@ use std::{
 
 mod ast;
 mod compiler;
+mod error;
 mod lexer;
 mod parser;
 mod token;
@@ -38,11 +39,17 @@ fn main() {
         fail("cannot read file", &format!("{path}: {e}"));
     });
 
-    let tokens = lexer::lex(&src).unwrap_or_else(|e| fail("lex error", &e));
+    let tokens = lexer::lex(&src).unwrap_or_else(|e| {
+        e.report(&src);
+        process::exit(1);
+    });
 
     println!("{:#?}", tokens);
 
-    let program = parser::parse(tokens).unwrap_or_else(|e| fail("parse error", &e));
+    let program = parser::parse(tokens).unwrap_or_else(|e| {
+        e.report(&src);
+        process::exit(1);
+    });
 
     println!("{:#?}", program);
 
@@ -92,7 +99,7 @@ fn build(source_path: &str, assembly: &str) -> Result<PathBuf, String> {
         ])
         .status()
         .map_err(|e| format!("cannot start 'as': {e}"))?;
-    
+
     Command::new("ld")
         .args([
             "-o",
