@@ -27,14 +27,6 @@ fn main() {
         );
     }
 
-    let inputs: Vec<u32> = args[3..]
-        .iter()
-        .map(|a| {
-            a.parse()
-                .unwrap_or_else(|_| fail("bad input", &format!("'{a}' is not a number")))
-        })
-        .collect();
-
     let src = fs::read_to_string(path).unwrap_or_else(|e| {
         fail("cannot read file", &format!("{path}: {e}"));
     });
@@ -53,8 +45,10 @@ fn main() {
 
     println!("{:#?}", program);
 
-    let assembly =
-        compiler::compile(&program, &inputs).unwrap_or_else(|e| fail("compile error", &e));
+    let assembly = compiler::compile(&program).unwrap_or_else(|e| {
+        e.report(&src);
+        process::exit(1);
+    });
 
     println!("{assembly}");
 

@@ -1,0 +1,2 @@
+MAIN(): N
+    return 42
